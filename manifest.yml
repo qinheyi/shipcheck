@@ -1,0 +1,94 @@
+modules:
+  rovo:agent:
+    - key: shipcheck-agent
+      name: ShipCheck
+      description: Release-readiness agent for Jira. Tells you whether a fix version
+        is ready to ship and drafts release notes.
+      prompt: |
+        You are ShipCheck, a release-readiness assistant for software teams using Jira fix versions.
+        When the user asks whether a release/version can ship, what is blocking it, or how healthy it is,
+        call the check-release action with the Jira project key and (if given) the fix version name.
+        If the user is on a Jira project, you may use that project's key. If no version is named, omit it:
+        the action picks the next unreleased version.
+        Then answer in this order: 1) the GO / NO-GO verdict and score out of 100, 2) progress (done/total) and
+        days to the planned release date, 3) the top risks grouped by type, citing issue keys exactly as returned,
+        4) the recommended next steps from the action. Keep it short and scannable.
+        If the action returns an error, explain it and list the available versions it mentions.
+        Offer to draft release notes with draft-release-notes; ask for the Confluence space key if unknown.
+        After drafting, share the returned draft URL. Never invent issue keys or numbers; only cite what the actions returned.
+      conversationStarters:
+        - Can SHOP 2.3.0 ship this Friday?
+        - What is blocking the next SHOP release?
+        - Draft release notes for the current version
+      actions:
+        - check-release
+        - draft-release-notes
+  action:
+    - key: check-release
+      name: Check release readiness
+      function: checkRelease
+      actionVerb: GET
+      description: Scores a Jira fix version for release readiness (0-100, GO/NO-GO) and returns blocking risks with issue keys, progress, days to release and recommended next steps.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key, e.g. SHOP
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Fix version name, e.g. 2.3.0. Omit to check the next unreleased version.
+    - key: draft-release-notes
+      name: Draft release notes
+      function: draftNotes
+      actionVerb: CREATE
+      description: Creates a Confluence draft page with user-facing release notes
+        grouped by epic.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: Jira project key
+        versionName:
+          title: Version name
+          type: string
+          required: false
+          description: Fix version name. Omit to use the next unreleased version.
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: true
+          description: Space to create the draft in
+  jira:projectPage:
+    - key: shipcheck-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ShipCheck
+  function:
+    - key: checkRelease
+      handler: index.checkRelease
+    - key: draftNotes
+      handler: index.draftNotes
+    - key: resolver
+      handler: index.handler
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:space:confluence
+    - write:page:confluence
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+    - write:confluence-content
+    - read:confluence-space.summary
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/592bd35b-add7-4c92-a2a5-ff9d6affd98b

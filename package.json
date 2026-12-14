@@ -1,0 +1,1 @@
+{"name":"shipcheck","version":"0.1.0","private":true,"scripts":{"test":"node --test test/*.test.js"},"dependencies":{"@forge/api":"^5.0.0","@forge/bridge":"^5.0.0","@forge/kvs":"^2.1.4","@forge/react":"^11.0.0","@forge/resolver":"^1.6.0","react":"^18.2.0"}}
